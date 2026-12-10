@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bankoplade 1-90</title>
+<meta name="claude:search" content="En bankoplade med tallene 1 til 90, hvor man trækker tilfældige tal blandt dem der ikke er taget, og selv kan klikke tal af. Det seneste tal vises stort som en rød kugle med en liste over de tidligere trukne tal. Ligner en opråberplade til banko eller bingo i et forsamlingshus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a cheerful evening in the village hall
+   IDEA the caller's board: a numbered plate where drawn numbers light up, beside the ball just pulled from the bag
+   PICTURE the 10 x 9 board itself, large, with the latest ball drawn big beside it
+   COLOUR and TYPE white ground, red #d9262c for drawn, blue #1d56c9 for chosen by hand, ink #15171c; Rubik 800 + Rubik
+   LAYOUT laptop: board left, ball and controls right in one column; phone: ball and buttons on top, board under */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121317);--ink:light-dark(#15171c,#f1f1f3);--soft:light-dark(#6a6d75,#a2a5ad);--cell:light-dark(#f3f3f5,#1e2027);--line:light-dark(#e3e3e7,#2c2f38);--red:#d9262c;--red2:#a3161b;--blue:#1d56c9;--blue2:#123b91;--band:light-dark(#d9262c,#8f1519)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+[v-cloak]{display:none}
+.top{background:var(--band);color:#fff;padding:22px max(5vw,16px) 20px}
+.top .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.stats{display:flex;gap:20px;font-size:16px;flex-wrap:wrap}
+.stats b{font-size:22px;font-weight:800;margin-right:4px;font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.n{aspect-ratio:1;border:0;border-radius:50%;background:var(--cell);color:var(--ink);font:700 clamp(14px,2.1vw,24px)/1 Rubik,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;display:grid;place-items:center;transition:transform .12s,background .15s,box-shadow .15s;box-shadow:inset 0 -3px 0 var(--line)}
+.n:hover{transform:scale(1.06)}
+.n:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.n.d{background:radial-gradient(circle at 34% 30%,#ff6b6b 0,var(--red) 45%,var(--red2) 100%);color:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.n.m{background:radial-gradient(circle at 34% 30%,#6c9bff 0,var(--blue) 45%,var(--blue2) 100%);color:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.n.last{outline:4px solid #ffc62e;outline-offset:2px;animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.side{display:flex;flex-direction:column;gap:18px;position:sticky;top:16px}
+.ballbox{display:grid;place-items:center;padding:8px 0}
+.ball{width:200px;height:200px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 28%,#ff8a8a 0,var(--red) 42%,var(--red2) 100%);box-shadow:0 14px 24px -10px rgba(0,0,0,.45),inset -10px -14px 24px rgba(0,0,0,.18)}
+.ball.m{background:radial-gradient(circle at 34% 28%,#8db2ff 0,var(--blue) 42%,var(--blue2) 100%)}
+.ball.empty{background:var(--cell);box-shadow:inset 0 -6px 0 var(--line)}
+.face{width:58%;height:58%;border-radius:50%;background:#fff;display:grid;place-items:center;color:#15171c;font-weight:800;font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
+.ball.empty .face{background:transparent;color:var(--soft);font-size:18px;font-weight:500;text-align:center;width:80%}
+.ball.spin{animation:spin .5s ease-out}
+@keyframes spin{0%{transform:rotate(-200deg) scale(.7)}100%{transform:none}}
+.cap{text-align:center;color:var(--soft);font-size:15px;margin-top:10px}
+.btns{display:grid;gap:10px}
+button.b{min-height:52px;border-radius:12px;border:0;font:700 18px Rubik,sans-serif;cursor:pointer;transition:filter .15s,transform .1s}
+button.b:active{transform:translateY(1px)}
+button.b:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.draw{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}
+.draw:hover{filter:brightness(1.08)}
+.draw:disabled{background:var(--cell);color:var(--soft);box-shadow:none;cursor:default}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)!important;font-size:16px!important}
+.ghost:hover{border-color:var(--ink)!important}
+.ghost:disabled{opacity:.4;cursor:default}
+.warn{background:var(--ink);color:var(--bg)}
+.confirm{border:2px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.confirm p{margin:0;font-size:15px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+h2{font-size:17px;margin:0 0 8px;font-weight:700}
+.hist{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}
+.hist i{font-style:normal;min-width:36px;height:36px;border-radius:18px;padding:0 6px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;background:var(--red);font-variant-numeric:tabular-nums}
+.hist i.m{background:var(--blue)}
+.muted{color:var(--soft);font-size:15px;margin:0}
+.keys{font-size:13px;color:var(--soft);margin:0}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:center}.ballbox{grid-row:span 2;padding:0}.ball{width:130px;height:130px}.face{font-size:42px}.ball.empty .face{font-size:14px}.cap{font-size:13px;margin-top:6px}.legend,.histbox,.keys{grid-column:1/-1}}
+@media(max-width:600px){.board{gap:4px}.top{padding-block:16px}.ball{width:110px;height:110px}.face{font-size:36px}}
+@media(prefers-reduced-motion:reduce){.n,.ball{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" v-cloak>
+  <header class="top"><div class="in">
+    <h1>Banko</h1>
+    <div class="stats" aria-live="polite">
+      <span><b>{{ drawnCount }}</b>trukket</span>
+      <span><b>{{ chosenCount }}</b>valgt</span>
+      <span><b>{{ left }}</b>tilbage</span>
+    </div>
+  </div></header>
+
+  <main class="wrap">
+    <section class="board" aria-label="Bankoplade med tallene 1 til 90">
+      <button v-for="k in 90" :key="k" class="n"
+        :class="{d: marks[k]==='d', m: marks[k]==='m', last: k===lastNum}"
+        :aria-pressed="!!marks[k]"
+        :aria-label="label(k)"
+        @click="toggle(k)">{{ k }}</button>
+    </section>
+
+    <aside class="side">
+      <div class="ballbox">
+        <div class="ball" :class="{empty: !lastNum, m: lastType==='m', spin: spinning}" :key="spinKey">
+          <div class="face">{{ lastNum || 'Tryk på træk nummer' }}</div>
+        </div>
+        <div class="cap" v-if="lastNum">{{ lastType==='m' ? 'Valgt selv' : 'Seneste trukne tal' }}</div>
+      </div>
+
+      <div class="btns">
+        <button class="b draw" @click="draw" :disabled="left===0">{{ left===0 ? 'Alle tal er taget' : 'Træk nummer' }}</button>
+        <div class="row" v-if="!asking">
+          <button class="b ghost" @click="undo" :disabled="!history.length">Fortryd</button>
+          <button class="b ghost" @click="asking=true" :disabled="!history.length">Nulstil plade</button>
+        </div>
+        <div class="confirm" v-else>
+          <p>Ryd alle {{ history.length }} tal fra pladen?</p>
+          <div class="row">
+            <button class="b ghost" @click="asking=false">Annuller</button>
+            <button class="b warn" @click="reset">Ja, nulstil</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:var(--red)"></i>Trukket</span>
+        <span><i class="dot" style="background:var(--blue)"></i>Valgt selv (klik igen for at fjerne)</span>
+      </div>
+
+      <div class="histbox">
+        <h2>Rækkefølge</h2>
+        <div class="hist" v-if="history.length">
+          <i v-for="(h,i) in history" :key="i" :class="{m: h.t==='m'}">{{ h.n }}</i>
+        </div>
+        <p class="muted" v-else>Ingen tal endnu.</p>
+      </div>
+      <p class="keys">Mellemrum eller Enter trækker et nummer, Z fortryder.</p>
+    </aside>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+<script>
+{
+const KEY = 'banko-1-90';
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.history)) return s.history.filter(h=>h && h.n>=1 && h.n<=90 && (h.t==='d'||h.t==='m')); }catch(e){}
+  return [];
+}
+const hot = window.claude && window.claude.hot;
+const start = (data) => {
+  Vue.createApp({
+    data(){ return { history: (data && Array.isArray(data.history)) ? data.history : load(), asking:false, spinning:false, spinKey:0 }; },
+    computed:{
+      marks(){ const m = {}; for(const h of this.history) m[h.n] = h.t; return m; },
+      drawnCount(){ return this.history.filter(h=>h.t==='d').length; },
+      chosenCount(){ return this.history.filter(h=>h.t==='m').length; },
+      left(){ return 90 - this.history.length; },
+      lastNum(){ const h = this.history[this.history.length-1]; return h ? h.n : null; },
+      lastType(){ const h = this.history[this.history.length-1]; return h ? h.t : null; }
+    },
+    watch:{ history:{ deep:true, handler(v){ try{ localStorage.setItem(KEY, JSON.stringify({history:v})); }catch(e){} } } },
+    methods:{
+      label(k){ const t = this.marks[k]; return k + (t==='d' ? ', trukket' : t==='m' ? ', valgt selv' : ''); },
+      draw(){
+        const free = [];
+        for(let k=1;k<=90;k++) if(!this.marks[k]) free.push(k);
+        if(!free.length) return;
+        const r = new Uint32Array(1); crypto.getRandomValues(r);
+        const n = free[r[0] % free.length];
+        this.history.push({n, t:'d'});
+        this.asking = false; this.spinKey++; this.spinning = true;
+      },
+      toggle(k){
+        const t = this.marks[k];
+        if(!t){ this.history.push({n:k, t:'m'}); this.spinKey++; this.spinning = true; }
+        else if(t==='m'){ this.history = this.history.filter(h=>h.n!==k); }
+        else { this.history = this.history.filter(h=>h.n!==k); }
+        this.asking = false;
+      },
+      undo(){ this.history.pop(); this.asking = false; },
+      reset(){ this.history = []; this.asking = false; }
+    },
+    mounted(){
+      if(hot && hot.snapshot) hot.snapshot(()=>({history: JSON.parse(JSON.stringify(this.history))}));
+      window.addEventListener('keydown', e => {
+        if(e.target.closest && e.target.closest('button')) { if(e.key===' '||e.key==='Enter') return; }
+        if(e.key===' '||e.key==='Enter'){ e.preventDefault(); this.draw(); }
+        else if(e.key==='z'||e.key==='Z'){ this.undo(); }
+      });
+    }
+  }).mount('#app');
+};
+if(hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
+}
+</script>
+</body>
+</html>
